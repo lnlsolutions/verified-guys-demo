@@ -9,10 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/crm.css">
-<link rel="stylesheet" href="assets/css/brand.css">
-<link rel="stylesheet" href="assets/css/ops-scoped.css">
-<link rel="stylesheet" href="assets/css/dash-theme.css">
+<link rel="stylesheet" href="assets/css/crm.css?v=5">
+<link rel="stylesheet" href="assets/css/brand.css?v=5">
+<link rel="stylesheet" href="assets/css/ops-scoped.css?v=5">
+<link rel="stylesheet" href="assets/css/dash-theme.css?v=5">
+<link rel="stylesheet" href="assets/css/agent.css?v=5">
 <style>
   .who{display:flex;flex-direction:column;line-height:1.15;cursor:pointer;padding:6px 12px;border:1px solid var(--line,#DDE5F5);border-radius:10px;background:#fff;text-align:left}
   .who b{font:800 12.5px/1.2 Inter,sans-serif;color:#0D2D6E}
@@ -35,18 +36,18 @@
     <a href="#" id="navPipe" onclick="showView('pipeline');return false">⌘ Pipeline</a>
     <a href="#" id="navAgent" onclick="showView('agent');return false">✦ Agent</a>
     <div class="side__lbl">Daily</div>
-    <a class="on" href="#overview">▦ Morning view</a>
-    <a onclick="showView(\'reports\')" href="#followup">◷ Needs follow-up</a>
-    <a onclick="showView(\'reports\')" href="#divisions">◨ Divisions</a>
+    <a class="on" href="#top" onclick="return goTop()">▦ Morning view</a>
+    <a href="#followup" onclick="return goSec('followup')">◷ Needs follow-up</a>
+    <a href="#divisions" onclick="return goSec('divisions')">◨ Divisions</a>
     <div class="side__lbl">Marketing</div>
-    <a onclick="showView(\'reports\')" href="#channels">◔ Channels</a>
-    <a onclick="showView(\'reports\')" href="#zips">⌖ ZIP performance</a>
+    <a href="#channels" onclick="return goSec('channels')">◔ Channels</a>
+    <a href="#zips" onclick="return goSec('zips')">⌖ ZIP performance</a>
     <div class="side__lbl">Sales</div>
-    <a onclick="showView(\'reports\')" href="#closers">☗ Closers</a>
-    <a onclick="showView(\'reports\')" href="#leads">☰ Leads</a>
-    <a onclick="showView(\'reports\')" href="#projects">▤ Projects</a>
+    <a href="#closers" onclick="return goSec('closers')">☗ Closers</a>
+    <a href="#leads" onclick="return goSec('leads')">☰ Leads</a>
+    <a href="#projects" onclick="return goSec('projects')">▤ Projects</a>
     <div class="side__lbl">Reputation</div>
-    <a onclick="showView(\'reports\')" href="#reviews">★ Reviews</a>
+    <a href="#reviews" onclick="return goSec('reviews')">★ Reviews</a>
     <div class="side__foot">
       <div class="side__live"><span class="live"></span> Demo data · 30 days</div>
       <div style="margin-top:8px;font-size:11px;color:#8798b5">LNL Solutions build</div>
@@ -54,7 +55,7 @@
   </aside>
 
   <main class="main">
-    <div class="top">
+    <div class="top" id="top">
       <div>
         <div class="top__k" id="viewKick">Morning view · last 30 days</div>
         <h1 id="viewTitle">Where your attention goes today</h1>
@@ -226,8 +227,8 @@
   </div>
 </div>
 
-<script src="assets/js/app.js"></script>
-<script src="assets/js/crm.js"></script>
+<script src="assets/js/app.js?v=5"></script>
+<script src="assets/js/crm.js?v=5"></script>
 <script>
 /* one dashboard, one dataset. The door is login.html; this page only renders once someone is through it. */
 (function(){
@@ -280,10 +281,32 @@
     window.scrollTo(0,0);
   };
   window.vgView=function(which){ showView(which==='agent'?'agent':'pipeline'); };
+
+  function markNav(el){
+    document.querySelectorAll('.side a').forEach(function(a){a.classList.remove('on')});
+    if(el) el.classList.add('on');
+  }
+  window.goSec=function(id){
+    showView('reports');
+    markNav(document.querySelector('.side a[href="#'+id+'"]'));
+    var el=document.getElementById(id);
+    if(el){
+      var y=el.getBoundingClientRect().top+window.pageYOffset-14;
+      try{ window.scrollTo({top:y,behavior:'smooth'}); }catch(e){ window.scrollTo(0,y); }
+      setTimeout(function(){ if(window.pageYOffset===0&&y>20) window.scrollTo(0,y); },420);
+    }
+    return false;
+  };
+  window.goTop=function(){
+    showView('reports');
+    markNav(document.querySelector('.side a[href="#top"]'));
+    window.scrollTo({top:0,behavior:'smooth'});
+    return false;
+  };
 })();
 </script>
-<script src="assets/js/ops.js"></script>
-<script src="assets/vg-agent.js"></script>
+<script src="assets/js/ops.js?v=5"></script>
+<script src="assets/vg-agent.js?v=5"></script>
 <script>
 /* the assistant shows itself in the corner a moment after the dashboard opens */
 setTimeout(function(){ try{ if(window.VGAopen) VGAopen(); }catch(e){} }, 2200);
