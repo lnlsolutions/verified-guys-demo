@@ -1,0 +1,41 @@
+/* Verified Guys inside agent */
+#vgaBtn{position:fixed;right:20px;bottom:20px;z-index:9600;display:flex;align-items:center;gap:9px;background:#0D2D6E;color:#fff;border:none;border-radius:999px;padding:11px 17px 11px 12px;cursor:pointer;box-shadow:0 12px 34px rgba(13,45,110,.34);font:700 12.5px/1 Inter,system-ui,sans-serif;letter-spacing:.02em}
+#vgaBtn:hover{transform:translateY(-1px)}
+#vgaBtn .mk{width:24px;height:24px;border-radius:8px;background:#F5B73B;color:#0D2D6E;display:flex;align-items:center;justify-content:center;font:800 11px/1 Inter,sans-serif}
+#vgaBadge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#E0473A;color:#fff;font:700 10px/18px Inter,sans-serif;text-align:center;padding:0 4px}
+#vgaTip{position:fixed;right:20px;bottom:78px;z-index:9599;background:#fff;border:1px solid #DDE5F5;border-radius:14px;padding:11px 14px;box-shadow:0 14px 38px rgba(13,45,110,.16);font:400 12.5px/1.45 Inter,system-ui,sans-serif;color:#12224a;max-width:270px;opacity:0;transform:translateY(6px);transition:.26s;pointer-events:none}
+#vgaTip.on{opacity:1;transform:none;pointer-events:auto}
+#vgaTip b{display:block;font:800 10px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a94ad;margin-bottom:4px}
+#vga{position:fixed;right:20px;bottom:20px;z-index:9601;width:404px;height:586px;background:#fff;border:1px solid #DDE5F5;border-radius:18px;box-shadow:0 26px 74px rgba(13,45,110,.3);display:none;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+#vga.on{display:flex}
+#vga .hd{display:flex;align-items:center;gap:9px;padding:12px 14px;background:#0D2D6E;color:#fff}
+#vga .hd .mk{width:26px;height:26px;border-radius:9px;background:#F5B73B;color:#0D2D6E;display:flex;align-items:center;justify-content:center;font:800 11px/1 Inter,sans-serif}
+#vga .hd b{font-size:13px}
+#vga .hd .ctx{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.14);border-radius:6px;padding:3px 7px;margin-left:auto}
+#vga .hd .x{background:none;border:none;color:#c8d4ee;font-size:18px;cursor:pointer;line-height:1;padding:0 2px}
+#vga .th{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#F8FAFF}
+#vga .m{max-width:88%;font-size:12.7px;line-height:1.5;padding:9px 12px;border-radius:13px;white-space:pre-wrap}
+#vga .m.a{background:#fff;border:1px solid #DDE5F5;color:#12224a;border-bottom-left-radius:4px;align-self:flex-start}
+#vga .m.u{background:#1857C5;color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+#vga .typ{align-self:flex-start;font-size:11.5px;color:#7c8aa8;padding:2px 4px}
+#vga .apr{margin:0 12px 4px;border:1px solid #F0D9A8;background:#FFFCF4;border-radius:12px;padding:9px 11px}
+#vga .apr b{font-size:12px;color:#12224a}
+#vga .apr .d{font-size:10.8px;color:#7c8aa8;margin:2px 0 7px}
+#vga .apr .row{display:flex;gap:6px}
+#vga .apr button{border:none;border-radius:8px;padding:6px 11px;font:700 11px/1 Inter,sans-serif;cursor:pointer}
+#vga .apr .ok{background:#1857C5;color:#fff}
+#vga .apr .no{background:#EDF1FA;color:#43537a}
+#vga .chips{display:flex;gap:6px;flex-wrap:wrap;padding:7px 14px 0}
+#vga .chips button{border:1px solid #DDE5F5;background:#fff;border-radius:999px;padding:5px 10px;font:600 11px/1 Inter,sans-serif;color:#2a3c66;cursor:pointer}
+#vga .chips button:hover{border-color:#1857C5}
+#vga .ft{display:flex;gap:7px;padding:10px 12px;border-top:1px solid #EDF1FA;align-items:center}
+#vga .ft input{flex:1;border:1px solid #DDE5F5;border-radius:11px;padding:9px 11px;font:400 12.6px/1 Inter,sans-serif;outline:none;color:#12224a}
+#vga .ft input:focus{border-color:#1857C5}
+#vga .ft .mic,#vga .ft .snd{border:none;border-radius:11px;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px}
+#vga .ft .mic{background:#EDF1FA;color:#1857C5}
+#vga .ft .mic.on{background:#E0473A;color:#fff;animation:pulse 1.1s infinite}
+#vga .ft .snd{background:#1857C5;color:#fff;font-weight:700}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+#vga .bar{display:flex;align-items:center;gap:8px;padding:7px 14px;border-top:1px solid #EDF1FA;background:#FBFCFE;font:500 10.8px/1 Inter,sans-serif;color:#7c8aa8}
+#vga .bar a{color:#1857C5;font-weight:700;text-decoration:none;margin-left:auto;cursor:pointer}
+@media(max-width:760px){#vga{width:calc(100vw - 16px);height:70vh;right:8px;bottom:8px}#vgaBtn{right:12px;bottom:12px}#vgaTip{right:12px;bottom:74px}}
