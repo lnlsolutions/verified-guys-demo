@@ -1,7 +1,7 @@
 /* Verified Guys inside agent: answers questions and does the work, with approval on anything outbound */
 (function(){
 'use strict';
-var VGA={chat:[],props:[],log:[],typing:false,seq:1041,open:false,rec:null,seen:{}};
+var VGA={chat:[],props:[],log:[],typing:false,seq:1041,open:false,rec:null,seen:{},saved:47};
 var $=function(id){return document.getElementById(id)};
 var HAS_LEADS=function(){return typeof leads!=='undefined'&&Array.isArray(leads)};
 var money=function(n){return '$'+Number(n||0).toLocaleString('en-US')};
@@ -110,6 +110,7 @@ function send(preset){
   var res=reply(q);
   setTimeout(function(){
     VGA.typing=false;
+    VGA.saved+=4;
     VGA.chat.push({r:'a',t:res.text});
     if(res.proposal){ VGA.props.unshift(Object.assign({id:'A'+(VGA.seq++),status:'pending',ts:new Date().toTimeString().slice(0,5)},res.proposal)); logIt(res.proposal.title,'awaiting approval') }
     if(res.link){ VGA.chat[VGA.chat.length-1].link=res.link }
@@ -151,6 +152,7 @@ function reject(id){
 }
 
 function render(){
+  try{ if(document.getElementById('agentView')&&document.getElementById('agentView').style.display!=='none') renderAgentView(); }catch(e){}
   var w=$('vga'); if(!w)return;
   var ctx=$('vgaCtx'); if(ctx) ctx.textContent=(page()==='ops-console-4f9k2'?'Pipeline':(page()==='index'?'Website':page().replace(/-/g,' ')));
   var th=$('vgaTh');
@@ -228,7 +230,82 @@ function voice(){
   VGA.rec=r; try{r.start()}catch(e){}
 }
 
-window.VGA=VGA; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump;
+
+/* ---------- full agent dashboard (ChatGPT-style, admin only) ---------- */
+function renderAgentView(){
+  var el=document.getElementById('agentShell'); if(!el)return;
+  var pend=VGA.props.filter(function(p){return p.status==='pending'});
+  var cards=[
+    ['Waiting on you',pend.length,'approvals before anything happens'],
+    ['Actions today',VGA.log.length,'every one attributable'],
+    ['Leads in reach',leadsList().length,leadsList().length?'pipeline loaded':'open the pipeline'],
+    ['Admin minutes saved',VGA.saved,'today, and climbing']
+  ].map(function(c){return '<div class="card" style="padding:16px"><div style="font:800 10px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a94ad">'+c[0]+'</div><div style="font:800 30px/1.1 Inter,sans-serif;color:#0D2D6E;margin:7px 0 3px">'+c[1]+'</div><div style="font:500 11.5px/1.4 Inter,sans-serif;color:#7c8aa8">'+c[2]+'</div></div>'}).join('');
+
+  var thread=VGA.chat.slice(-14).map(function(m){
+    var link=m.link?'<div style="margin-top:7px"><a href="'+m.link.u+'" style="color:#1857C5;font-weight:700;font-size:11.5px">'+m.link.t+' &rarr;</a></div>':'';
+    if(m.r==='u') return '<div style="display:flex;justify-content:flex-end;margin:0 0 14px"><div style="max-width:78%;background:#0D2D6E;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font:400 13px/1.5 Inter,sans-serif;white-space:pre-wrap">'+String(m.t).replace(/</g,'&lt;')+link+'</div></div>';
+    return '<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:27px;height:27px;border-radius:9px;background:#F5B73B;color:#0D2D6E;display:flex;align-items:center;justify-content:center;font:800 10px/1 Inter,sans-serif">VG</div><div style="max-width:84%;font:400 13.2px/1.6 Inter,sans-serif;color:#12224a;white-space:pre-wrap">'+String(m.t).replace(/</g,'&lt;')+link+'</div></div>';
+  }).join('')+(VGA.typing?'<div style="display:flex;gap:10px;margin:0 0 16px"><div style="flex:none;width:27px;height:27px;border-radius:9px;background:#F5B73B"></div><div style="font:500 12.5px/1.6 Inter,sans-serif;color:#7c8aa8;padding-top:4px">Working on it&hellip;</div></div>':'');
+
+  var props=VGA.props.slice(0,6).map(function(p){
+    var done=p.status!=='pending';
+    return '<div style="border:1px solid '+(done?'#E7ECF6':'#F0D9A8')+';background:'+(done?'#FAFBFE':'#FFFCF4')+';border-radius:11px;padding:10px 12px;margin-bottom:8px">'
+      +'<div style="display:flex;justify-content:space-between;gap:6px"><b style="font:700 12px/1.35 Inter,sans-serif;color:#12224a">'+p.title+'</b><span style="font:700 9px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:'+(done?'#3f8f5f':'#a9762a')+';flex:none">'+p.status+'</span></div>'
+      +'<div style="font:400 10.5px/1.4 Inter,sans-serif;color:#8a94ad;margin:3px 0 6px">'+p.kind+' &middot; '+p.ts+'</div>'
+      +'<div style="font:400 11.5px/1.45 Inter,sans-serif;color:#4a5670">'+p.detail+'</div>'
+      +(done?'':'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" style="padding:6px 12px;font-size:11px" onclick="VGAapprove(\''+p.id+'\')">Approve</button><button class="btn ghost" style="padding:6px 12px;font-size:11px" onclick="VGAreject(\''+p.id+'\')">Reject</button></div>')
+      +'</div>';
+  }).join('')||'<div style="font:400 12px/1.5 Inter,sans-serif;color:#8a94ad">Nothing waiting on you.</div>';
+
+  var log=VGA.log.slice(0,9).map(function(l){return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #F0F3F9;font:400 11px/1.4 Inter,sans-serif"><span style="color:#9aa6bf;flex:none">'+l.t+'</span><span style="flex:1;color:#3a4763">'+l.what+'</span><span style="color:#7c8aa8;flex:none">'+l.res+'</span></div>'}).join('')||'<div style="font:400 12px/1.5 Inter,sans-serif;color:#8a94ad">No actions yet.</div>';
+
+  var chips=['Who needs a call today?','What is the pipeline worth?','LSA vs Meta','Draft an email','Write a quote','What can you do?']
+    .map(function(q){return '<button onclick="VGAsend(\''+q.replace(/'/g,'')+'\')" style="border:1px solid #DDE5F5;background:#fff;border-radius:999px;padding:6px 11px;font:600 11px/1 Inter,sans-serif;color:#2a3c66;cursor:pointer">'+q+'</button>'}).join('');
+
+  el.innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px">'+cards+'</div>'
+   +'<div style="display:grid;grid-template-columns:1.72fr 1fr;gap:14px;align-items:start">'
+     +'<div class="card" style="padding:0;display:flex;flex-direction:column;min-height:540px">'
+       +'<div style="display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid #EDF1FA"><b style="font:700 13px/1 Inter,sans-serif;color:#0D2D6E">Verified Guys Agent</b><span style="font:700 9.5px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3f8f5f;background:#EAF6EE;border-radius:6px;padding:4px 7px">connected to the pipeline</span></div>'
+       +'<div id="agentThread" style="flex:1;overflow:auto;max-height:400px;padding:16px 18px">'+thread+'</div>'
+       +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px">'+chips+'</div>'
+       +'<div style="display:flex;gap:8px;padding:10px 14px;border-top:1px solid #EDF1FA;align-items:center">'
+         +'<button class="btn ghost" style="padding:9px 11px" title="Talk to the agent" onclick="VGAvoice()">🎤</button>'
+         +'<input id="agentIn" placeholder="Ask anything, or tell the agent what to do" style="flex:1;border:1.5px solid #DDE5F5;border-radius:11px;padding:10px 12px;font:400 13px/1 Inter,sans-serif;outline:none;color:#12224a" onkeydown="if(event.key===\'Enter\')VGAsendDash()">'
+         +'<button class="btn primary" onclick="VGAsendDash()">Send</button>'
+       +'</div>'
+       +'<div style="font:500 10px/1.4 Inter,sans-serif;color:#9aa6bf;padding:0 16px 12px">Anything that sends a message, writes a quote or changes a record waits for your approval. Nothing happens on its own.</div>'
+     +'</div>'
+     +'<div style="display:flex;flex-direction:column;gap:12px">'
+       +'<div class="card" style="padding:14px"><h2 style="margin:0 0 10px">Approval queue</h2>'+props+'</div>'
+       +'<div class="card" style="padding:14px"><h2 style="margin:0 0 8px">Activity log</h2>'+log+'</div>'
+     +'</div>'
+   +'</div>';
+  var th=document.getElementById('agentThread'); if(th) th.scrollTop=th.scrollHeight;
+}
+function VGAsendDash(){
+  var i=document.getElementById('agentIn'); var q=i?i.value.trim():'';
+  if(!q)return; i.value=''; send(q);
+}
+function VGAshowAgent(){
+  var av=document.getElementById('agentView'); if(!av)return;
+  var top=document.querySelector('main > .top'), pad=document.querySelector('main > .pad');
+  if(top)top.style.display='none'; if(pad)pad.style.display='none';
+  av.style.display='block';
+  var n=document.getElementById('navAgent'); if(n){n.classList.add('on')}
+  document.querySelectorAll('.rail .navi').forEach(function(a){ if(a.id!=='navAgent') a.classList.remove('on') });
+  renderAgentView();
+  window.scrollTo(0,0);
+}
+function VGAshowPipeline(){
+  var av=document.getElementById('agentView'); if(av)av.style.display='none';
+  var top=document.querySelector('main > .top'), pad=document.querySelector('main > .pad');
+  if(top)top.style.display=''; if(pad)pad.style.display='';
+  var n=document.getElementById('navAgent'); if(n)n.classList.remove('on');
+  var p=document.querySelector('.rail .navi[href*="ops-console"]'); if(p)p.classList.add('on');
+}
+
+window.VGA=VGA; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump; window.VGAshowAgent=VGAshowAgent; window.VGAshowPipeline=VGAshowPipeline; window.VGAsendDash=VGAsendDash;
 window.VGAask=function(q){ open(); send(q) };
 document.addEventListener('DOMContentLoaded',function(){ setTimeout(build,800) });
 setTimeout(function(){ try{build()}catch(e){} },1200);

@@ -144,6 +144,7 @@ input[type=date],select{width:100%;border:1px solid var(--line);border-radius:9p
   <aside class="rail">
     <div class="logo"><div class="mark">VG</div><div><b>The Verified Guys</b><span>Client portal</span></div></div>
     <a class="navi on" href="ops-console-4f9k2.html">◎ Pipeline</a>
+    <a class="navi" href="#" onclick="VGAshowAgent();return false" id="navAgent">✦ Agent</a>
     <a class="navi" href="#channels">◇ Channels</a>
     <a class="navi" href="#zips">▦ Spend by ZIP</a>
     <a class="navi" href="lsa.html">◉ LSA mock</a>
@@ -194,6 +195,18 @@ input[type=date],select{width:100%;border:1px solid var(--line);border-radius:9p
         <div class="sub">Month to date · spend split across LSA and Meta and matched to the ZIP on each lead. Click any column header to sort.</div>
         <table id="ziptbl"></table>
       </div>
+    </div>
+    <div id="agentView" style="display:none">
+      <div class="top">
+        <div>
+          <div class="crumb">Operations · inside agent</div>
+          <h1>Agent</h1>
+        </div>
+        <span class="pill">Approval required</span>
+        <div class="spacer"></div>
+        <button class="btn ghost" onclick="VGAshowPipeline()">Back to pipeline</button>
+      </div>
+      <div class="pad" id="agentShell"></div>
     </div>
   </main>
 </div>
