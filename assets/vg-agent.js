@@ -308,7 +308,7 @@ function VGAshowPipeline(){
   var p=document.querySelector('.rail .navi[href*="ops-console"]'); if(p)p.classList.add('on');
 }
 
-window.VGA=VGA; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump; window.VGAshowAgent=VGAshowAgent; window.VGAshowPipeline=VGAshowPipeline; window.VGAsendDash=VGAsendDash; window.renderAgentView=renderAgentView;
+window.VGA=VGA; window.VGAopen=open; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump; window.VGAshowAgent=VGAshowAgent; window.VGAshowPipeline=VGAshowPipeline; window.VGAsendDash=VGAsendDash; window.renderAgentView=renderAgentView;
 window.VGAask=function(q){ open(); send(q) };
 document.addEventListener('DOMContentLoaded',function(){ setTimeout(build,800) });
 setTimeout(function(){ try{build()}catch(e){} },1200);

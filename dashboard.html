@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/css/crm.css">
 <link rel="stylesheet" href="assets/css/brand.css">
 <link rel="stylesheet" href="assets/css/ops-scoped.css">
+<link rel="stylesheet" href="assets/css/dash-theme.css">
 <style>
   .who{display:flex;flex-direction:column;line-height:1.15;cursor:pointer;padding:6px 12px;border:1px solid var(--line,#DDE5F5);border-radius:10px;background:#fff;text-align:left}
   .who b{font:800 12.5px/1.2 Inter,sans-serif;color:#0D2D6E}
@@ -26,21 +27,6 @@
 <body>
 <div id="chat" style="display:none"><div id="chatBody"></div><form id="chatForm"><input id="chatInput"></form><button id="chatClose"></button></div>
 <button id="chatFab" style="display:none"></button>
-
-<div class="gate" id="gate">
-  <div class="gate__box">
-    <img src="assets/img/logo.png" alt="The Verified Guys">
-    <h1>The Verified Guys</h1>
-    <p>Sign in with your own access code. Justin and Micah see the same pipeline, the same reports and the same agent.</p>
-    <form id="gateForm">
-      <input class="gate__in" id="gateCode" type="password" placeholder="ACCESS CODE" autocomplete="off" aria-label="Access code">
-      <button class="gate__btn" type="submit">Open dashboard</button>
-      <div class="gate__err" id="gateErr"></div>
-    </form>
-    <div class="gate__hint">Justin <b>justin2026</b> &nbsp;·&nbsp; Micah <b>micah2026</b></div>
-  </div>
-</div>
-
 
 <div class="layout">
   <aside class="side">
@@ -75,6 +61,7 @@
       </div>
       <div class="top__right">
         <div class="who" id="who" onclick="openSetup()" title="Your email and templates"><b id="whoName">Owner</b><span id="whoEmail"></span></div>
+        <button class="btn" style="background:#fff;border:1px solid var(--line);color:#5A6A85;padding:9px 13px" onclick="signOut()">Sign out</button>
         <div class="top__live"><span class="live"></span> Live</div>
         <button class="btn sm" id="resetBtn" type="button">Reset demo</button>
       </div>
@@ -242,55 +229,41 @@
 <script src="assets/js/app.js"></script>
 <script src="assets/js/crm.js"></script>
 <script>
-/* one dashboard, two owner logins, one shared dataset */
+/* one dashboard, one dataset. The door is login.html; this page only renders once someone is through it. */
 (function(){
-  var ACCOUNTS={
-    justin2026:{name:'Justin',email:'justin@theverifiedguys.com',tpl:'Justin · standard quote'},
-    micah2026:{name:'Micah',email:'micah@theverifiedguys.com',tpl:'Micah · standard quote'}
-  };
-  var gate=document.getElementById('gate');
-  function profile(){ try{return JSON.parse(localStorage.getItem('vg_user')||'null')}catch(e){return null} }
-  function applyUser(u){
-    window.VG_USER=u;
+  var raw=null;
+  try{ raw=JSON.parse(localStorage.getItem('vg_user')||'null'); }catch(e){}
+  var ok=false;
+  try{ ok=localStorage.getItem('vg_ok')==='1'; }catch(e){}
+  if(!ok||!raw){ location.replace('login.html'); return; }
+
+  window.VG_USER=raw;
+  function paint(u){
     var n=document.getElementById('whoName'), e=document.getElementById('whoEmail');
-    if(n)n.textContent=u.name; if(e)e.textContent=u.email;
+    if(n)n.textContent=u.name; if(e)e.textContent=u.email||'add your email';
   }
-  function unlock(u){
-    applyUser(u);
-    if(gate)gate.style.display='none';
-    document.body.style.overflow='';
-  }
+  paint(raw);
+
+  window.signOut=function(){
+    try{ localStorage.removeItem('vg_ok'); }catch(e){}
+    location.replace('login.html');
+  };
+
   window.openSetup=function(){
-    var u=profile()||{name:'Owner',email:'',tpl:''};
+    var u=window.VG_USER||{};
     document.getElementById('setEmail').value=u.email||'';
     document.getElementById('setTpl').value=u.tpl||'';
     document.getElementById('setupWrap').style.display='flex';
   };
   window.saveSetup=function(){
-    var u=profile()||{name:'Owner'};
+    var u=Object.assign({},window.VG_USER||{});
     u.email=document.getElementById('setEmail').value.trim();
     u.tpl=document.getElementById('setTpl').value.trim();
-    try{localStorage.setItem('vg_user',JSON.stringify(u))}catch(e){}
-    applyUser(u);
+    try{ localStorage.setItem('vg_user',JSON.stringify(u)); }catch(e){}
+    window.VG_USER=u; paint(u);
     document.getElementById('setupWrap').style.display='none';
+    if(typeof toast==='function') try{ toast('Saved. Your name goes on everything you send.'); }catch(e){}
   };
-  var form=document.getElementById('gateForm');
-  if(form)form.addEventListener('submit',function(ev){
-    ev.preventDefault();
-    var v=(document.getElementById('gateCode').value||'').trim().toLowerCase();
-    var acct=ACCOUNTS[v];
-    if(acct){
-      var u={name:acct.name,email:acct.email,tpl:acct.tpl};
-      try{localStorage.setItem('vg_ok','1');localStorage.setItem('vg_user',JSON.stringify(u))}catch(e){}
-      unlock(u);
-    } else {
-      document.getElementById('gateErr').textContent='That code is not right.';
-    }
-  });
-  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&gate&&gate.style.display!=='none'){var b=document.querySelector('#gateForm button');if(b)b.click();}});
-  var saved=profile();
-  try{ if(localStorage.getItem('vg_ok')==='1'&&saved) unlock(saved); }catch(e){}
-  if(!saved) applyUser({name:'Owner',email:'',tpl:''});
 
   window.showView=function(which){
     var r=document.getElementById('viewReports'), p=document.getElementById('viewPipeline'), a=document.getElementById('viewAgent');
@@ -311,5 +284,9 @@
 </script>
 <script src="assets/js/ops.js"></script>
 <script src="assets/vg-agent.js"></script>
+<script>
+/* the assistant shows itself in the corner a moment after the dashboard opens */
+setTimeout(function(){ try{ if(window.VGAopen) VGAopen(); }catch(e){} }, 2200);
+</script>
 </body>
 </html>

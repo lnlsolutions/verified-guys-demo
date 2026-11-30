@@ -1,0 +1,112 @@
+/* The Verified Guys dashboard theme
+   Restores the navigation, applies the Verified Guys palette (blue, deep navy, gold)
+   and squares up the operations views with the reporting views so one dashboard reads as one product. */
+
+:root{
+  --ink:#0E1B33; --ink2:#14243F; --side:#0D2D6E; --navy:#0D2D6E; --navy2:#081F4F;
+  --blue:#3A84F6; --blue2:#1857C5; --gold:#F5B73B; --gold2:#E3A21F;
+  --paper:#F5F7FC; --card:#fff; --line:#E2E8F4; --muted:#67768F;
+  --ok:#12A150; --warn:#B45309; --bad:#DC2B2B; --green:#12A150;
+  --r:14px; --shadow:0 1px 2px rgba(13,45,110,.05), 0 14px 34px -24px rgba(13,45,110,.45);
+}
+
+body{background:var(--paper); color:var(--ink)}
+.layout{grid-template-columns:244px 1fr; align-items:start}
+
+/* ---------- left rail ---------- */
+.side{
+  display:flex; flex-direction:column;
+  background:linear-gradient(180deg,#0D2D6E 0%,#0A2559 55%,#081F4F 100%);
+  padding:18px 14px 22px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  border-right:1px solid rgba(255,255,255,.07);
+}
+.side::-webkit-scrollbar{width:0}
+.side__brand{color:#fff; font-weight:800; font-size:14.5px; letter-spacing:-.01em; padding:4px 8px 16px; gap:10px}
+.side__brand img{width:26px; height:26px; border-radius:7px; background:#fff; padding:2px}
+.side__lbl{color:#7E9AD1; font-size:9.5px; letter-spacing:.16em; padding:15px 10px 7px}
+.side a{
+  color:#C9D8F2; font-size:13px; font-weight:650; padding:9px 11px; border-radius:9px;
+  position:relative; transition:background .15s,color .15s; gap:9px;
+}
+.side a:hover{background:rgba(255,255,255,.08); color:#fff}
+.side a.on{background:rgba(255,255,255,.13); color:#fff}
+.side a.on::before{
+  content:''; position:absolute; left:0; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:var(--gold);
+}
+.side__foot{color:#8FA9D6; font-size:10.5px; padding:16px 10px 0; border-top:1px solid rgba(255,255,255,.09); margin-top:14px}
+.side__live{color:#BBD1F5; font-size:10.5px; display:flex; align-items:center; gap:6px; padding:8px 10px 0}
+.side__live .live{background:#38D39F; box-shadow:0 0 0 3px rgba(56,211,159,.22)}
+
+/* ---------- header ---------- */
+.main{padding:20px 26px 72px; max-width:1560px}
+.top{
+  align-items:center; padding-bottom:15px; margin-bottom:20px;
+  border-bottom:1px solid var(--line); position:relative;
+}
+.top h1{font-size:25px; font-weight:800; letter-spacing:-.025em; color:#0D2D6E; margin:0; line-height:1.15}
+.top__k{font-size:10.5px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#8195B5; margin-bottom:5px}
+.top__right{gap:10px; align-items:center}
+.top__live{background:#E9F7F1; border-color:#C6EBDA; color:#0F7A4C}
+.who{display:flex; flex-direction:column; line-height:1.15; cursor:pointer; padding:7px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; text-align:left; transition:.15s}
+.who:hover{border-color:#C3D6F5; box-shadow:0 4px 14px -8px rgba(13,45,110,.5)}
+.who b{font:800 12.5px/1.25 Inter,sans-serif; color:#0D2D6E}
+.who span{font:500 10.5px/1.3 Inter,sans-serif; color:#8195B5}
+
+/* ---------- cards, kpis, tables ---------- */
+.kpis{gap:13px; margin-bottom:18px}
+.kpi{background:#fff; border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:14px 16px}
+.kpi__l{font-size:10px; letter-spacing:.09em; color:#8195B5; font-weight:800}
+.kpi__v{font-size:25px; font-weight:800; letter-spacing:-.9px; color:#0D2D6E; margin-top:4px}
+.kpi__s{font-size:11px; color:var(--muted)}
+.panel{border-radius:var(--r); border-color:var(--line); box-shadow:var(--shadow)}
+.panel__h{padding:14px 16px; border-bottom:1px solid var(--line); background:#fff}
+.panel__h h2{font-size:13px; font-weight:800; color:#0D2D6E; letter-spacing:-.01em; margin:0}
+.panel__s{font-size:10.5px; color:#8195B5; font-weight:700}
+.panel__b{padding:14px 16px}
+table{font-size:12px}
+th{font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:#8195B5; font-weight:800; background:#F8FAFE; padding:9px 12px; border-bottom:1px solid var(--line)}
+td{padding:10px 12px; border-bottom:1px solid #EEF2FA; color:#22314C}
+tbody tr:hover td{background:#F9FBFF}
+.btn{border-radius:10px; font-weight:750; padding:9px 15px}
+.btn--go, .btn.gold{background:linear-gradient(180deg,#3A84F6,#1857C5); color:#fff}
+.btn--ghost{background:#fff; border:1px solid var(--line); color:#22314C}
+
+/* ---------- operations views squared up with the reporting views ---------- */
+.vpipe{font-family:"Inter",system-ui,sans-serif; color:var(--ink); padding:0 0 40px}
+.vpipe .pad{padding:0 0 40px}
+.vpipe .kpis{grid-template-columns:repeat(5,minmax(0,1fr)); gap:13px; margin-bottom:18px}
+.vpipe .kpi{border-radius:var(--r); border-color:var(--line); box-shadow:var(--shadow); padding:14px 16px}
+.vpipe .kpi .l{font-size:10px; letter-spacing:.09em; color:#8195B5; font-weight:800}
+.vpipe .kpi .v{font-size:25px; letter-spacing:-.9px; color:#0D2D6E; margin-top:4px}
+.vpipe .kpi .d{font-size:10.5px; color:var(--ok); font-weight:700}
+.vpipe .grid{grid-template-columns:1fr 340px; gap:14px}
+.vpipe .card{border-radius:var(--r); border-color:var(--line); box-shadow:var(--shadow); padding:16px}
+.vpipe h2{font-size:13px; font-weight:800; color:#0D2D6E; letter-spacing:-.01em; margin:0 0 3px}
+.vpipe .sub{font-size:11.5px; color:var(--muted); margin-bottom:12px}
+.vpipe .kan{grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
+.vpipe .col{background:#EFF4FD; border-color:#DCE7F8; border-radius:12px}
+.vpipe .lead{border-radius:10px; border-color:var(--line)}
+.vpipe .lead:hover{border-color:#BFD5F7; box-shadow:0 6px 16px -10px rgba(13,45,110,.55)}
+.vpipe table{font-size:11.8px}
+.vpipe .btn{border-radius:10px; font-weight:750}
+.vpipe .toast{background:#0D2D6E}
+
+/* ---------- agent view ---------- */
+#viewAgent .pad{padding:0 0 40px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1240px){
+  .vpipe .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .vpipe .grid{grid-template-columns:1fr}
+  .vpipe .kan{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .side{position:sticky; top:0; height:auto; flex-direction:row; align-items:center; gap:6px; overflow-x:auto; padding:10px 12px; z-index:60}
+  .side__brand,.side__lbl,.side__foot,.side__live{display:none}
+  .side a{white-space:nowrap; font-size:12px; padding:8px 11px}
+  .side a.on::before{display:none}
+  .main{padding:16px 16px 80px}
+  .top h1{font-size:21px}
+  .vpipe .kan{grid-template-columns:1fr}
+}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — The Verified Guys</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0D2D6E;--navy2:#081F4F;--blue:#3A84F6;--blue2:#1857C5;--gold:#F5B73B;--line:#E2E8F4;--muted:#67768F}
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(1100px 620px at 18% -10%, rgba(58,132,246,.34), transparent 60%),
+      radial-gradient(820px 520px at 108% 108%, rgba(245,183,59,.20), transparent 62%),
+      linear-gradient(160deg,#0D2D6E 0%,#0A2559 52%,#081F4F 100%);
+    color:#0E1B33; -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:min(432px,100%); background:#fff; border-radius:20px; padding:34px 32px 28px;
+    box-shadow:0 40px 90px -40px rgba(4,14,36,.75), 0 2px 0 rgba(255,255,255,.6) inset;
+  }
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:22px}
+  .brand img{width:42px; height:42px; border-radius:11px; object-fit:contain; background:#fff}
+  .brand b{display:block; font-size:15px; font-weight:800; letter-spacing:-.01em; color:#0D2D6E; line-height:1.2}
+  .brand span{display:block; font-size:11px; font-weight:600; color:#8195B5; letter-spacing:.02em}
+  h1{font-size:23px; font-weight:800; letter-spacing:-.025em; margin:0 0 6px; color:#0D2D6E}
+  .lede{font-size:13px; line-height:1.5; color:#5A6A85; margin:0 0 22px}
+  label{display:block; font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#8195B5; margin:0 0 6px}
+  input{
+    width:100%; padding:12px 14px; font:500 14.5px/1.2 Inter,sans-serif; color:#0E1B33;
+    border:1px solid var(--line); border-radius:11px; background:#F8FAFE; outline:none; transition:.15s;
+  }
+  input:focus{border-color:#9CC0F7; background:#fff; box-shadow:0 0 0 4px rgba(58,132,246,.13)}
+  .field{margin-bottom:14px}
+  button{
+    width:100%; margin-top:6px; padding:13px 16px; border:0; border-radius:11px; cursor:pointer;
+    font:800 14px/1 Inter,sans-serif; letter-spacing:.01em; color:#fff;
+    background:linear-gradient(180deg,#3A84F6,#1857C5);
+    box-shadow:0 12px 26px -14px rgba(24,87,197,.95); transition:.15s;
+  }
+  button:hover{filter:brightness(1.05); transform:translateY(-1px)}
+  .err{min-height:18px; margin-top:12px; font-size:12px; font-weight:700; color:#DC2B2B}
+  .hint{margin-top:16px; padding-top:16px; border-top:1px solid var(--line); font-size:11.5px; color:#8195B5; line-height:1.6}
+  .hint b{color:#0D2D6E; font-weight:800}
+  .foot{margin-top:20px; text-align:center; font-size:10.5px; color:#8FA9D6}
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="on">
+  <div class="brand">
+    <img src="assets/img/logo.png" alt="The Verified Guys">
+    <div><b>The Verified Guys</b><span>Operations dashboard</span></div>
+  </div>
+  <h1>Sign in</h1>
+  <p class="lede">Your name and access code open the dashboard. Nothing on this system is reachable without them.</p>
+
+  <div class="field">
+    <label for="name">Your name</label>
+    <input id="name" name="name" type="text" placeholder="Justin or Micah" autocomplete="name" autocapitalize="words">
+  </div>
+  <div class="field">
+    <label for="code">Access code</label>
+    <input id="code" name="code" type="password" placeholder="••••••••" autocomplete="current-password" required>
+  </div>
+
+  <button type="submit">Open dashboard</button>
+  <div class="err" id="err"></div>
+  <div class="hint">Demo access code: <b>verified2026</b><br>Justin also has <b>justin2026</b>, Micah <b>micah2026</b>.</div>
+</form>
+
+<script>
+(function(){
+  var PROFILES={
+    justin:{name:'Justin',email:'justin@theverifiedguys.com',tpl:'Justin · standard quote'},
+    micah:{name:'Micah',email:'micah@theverifiedguys.com',tpl:'Micah · standard quote'}
+  };
+  var CODES={verified2026:true,justin2026:'justin',micah2026:'micah'};
+
+  function go(u){
+    try{
+      localStorage.setItem('vg_ok','1');
+      localStorage.setItem('vg_user',JSON.stringify(u));
+    }catch(e){}
+    location.replace('dashboard.html');
+  }
+
+  var f=document.getElementById('f');
+  f.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var name=(document.getElementById('name').value||'').trim();
+    var code=(document.getElementById('code').value||'').trim().toLowerCase();
+    var err=document.getElementById('err');
+    if(!CODES[code]){ err.textContent='That access code is not right.'; document.getElementById('code').focus(); return; }
+    var key=(name.split(/\s+/)[0]||'').toLowerCase();
+    if(key!=='justin'&&key!=='micah') key=CODES[code]||'';
+    var u=key&&PROFILES[key]?Object.assign({},PROFILES[key]):{name:name||'Owner',email:'',tpl:(name||'Owner')+' · standard quote'};
+    err.textContent='';
+    go(u);
+  });
+
+  // already signed in? go straight through
+  try{
+    if(localStorage.getItem('vg_ok')==='1'&&localStorage.getItem('vg_user')) location.replace('dashboard.html');
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
