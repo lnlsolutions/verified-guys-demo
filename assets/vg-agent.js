@@ -1,6 +1,7 @@
 /* Verified Guys inside agent: answers questions and does the work, with approval on anything outbound */
 (function(){
 'use strict';
+function U(){return window.VG_USER||{name:'The Verified Guys',email:'office@theverifiedguys.com',tpl:'Standard quote'}}
 var VGA={chat:[],props:[],log:[],typing:false,seq:1041,open:false,rec:null,seen:{},saved:47};
 var $=function(id){return document.getElementById(id)};
 var HAS_LEADS=function(){return typeof leads!=='undefined'&&Array.isArray(leads)};
@@ -72,11 +73,11 @@ function reply(q){
     var amt=(t.match(/\$?([0-9]{3,6})/)||[])[1];
     var who=named?named.name:'the lead';
     return {text:'I will write the quote for '+who+(amt?' at '+money(amt):'')+' from the service and area on file, with line items you can edit. It waits for your approval before it goes out.',
-      proposal:{kind:'quote',title:'Quote for '+who,detail:(amt?money(amt)+' · ':'')+(named?named.svc:'service on file')+' · drafted for review',lead:named?named.id:null,amount:amt?Number(amt):0}};
+      proposal:{kind:'quote',title:'Quote for '+who,detail:(amt?money(amt)+' · ':'')+(named?named.svc:'service on file')+' · template '+U().tpl+' · prepared for '+U().name,lead:named?named.id:null,amount:amt?Number(amt):0}};
   }  if(/email|send|reach out|text|message/.test(t)){
     var w2=named?named.name:'the lead';
     return {text:'Drafted for '+w2+': short, names the service, one clear next step, no pressure. It sends from your mailbox once you approve it here.',
-      proposal:{kind:'email',title:'Email to '+w2,detail:'First-touch follow-up referencing '+(named?named.svc:'their request')+'. Signature preserved.',lead:named?named.id:null}};
+      proposal:{kind:'email',title:'Email to '+w2,detail:'First-touch follow-up referencing '+(named?named.svc:'their request')+'. Sent from '+U().email+', signed '+U().name+'.',lead:named?named.id:null}};
   }
 
   if(/note|log|remember/.test(t)){
@@ -288,6 +289,7 @@ function VGAsendDash(){
   if(!q)return; i.value=''; send(q);
 }
 function VGAshowAgent(){
+  if(window.vgView){ window.vgView('agent'); return; }
   var av=document.getElementById('agentView'); if(!av)return;
   var top=document.querySelector('main > .top'), pad=document.querySelector('main > .pad');
   if(top)top.style.display='none'; if(pad)pad.style.display='none';
@@ -298,6 +300,7 @@ function VGAshowAgent(){
   window.scrollTo(0,0);
 }
 function VGAshowPipeline(){
+  if(window.vgView){ window.vgView('pipeline'); return; }
   var av=document.getElementById('agentView'); if(av)av.style.display='none';
   var top=document.querySelector('main > .top'), pad=document.querySelector('main > .pad');
   if(top)top.style.display=''; if(pad)pad.style.display='';
@@ -305,7 +308,7 @@ function VGAshowPipeline(){
   var p=document.querySelector('.rail .navi[href*="ops-console"]'); if(p)p.classList.add('on');
 }
 
-window.VGA=VGA; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump; window.VGAshowAgent=VGAshowAgent; window.VGAshowPipeline=VGAshowPipeline; window.VGAsendDash=VGAsendDash;
+window.VGA=VGA; window.VGAsend=send; window.VGAapprove=approve; window.VGAreject=reject; window.VGAclose=close; window.VGAvoice=voice; window.VGAjump=jump; window.VGAshowAgent=VGAshowAgent; window.VGAshowPipeline=VGAshowPipeline; window.VGAsendDash=VGAsendDash; window.renderAgentView=renderAgentView;
 window.VGAask=function(q){ open(); send(q) };
 document.addEventListener('DOMContentLoaded',function(){ setTimeout(build,800) });
 setTimeout(function(){ try{build()}catch(e){} },1200);

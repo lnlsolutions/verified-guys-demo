@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — The Verified Guys</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/crm.css">
+<link rel="stylesheet" href="assets/css/brand.css">
+<link rel="stylesheet" href="assets/css/ops-scoped.css">
+<style>
+  .who{display:flex;flex-direction:column;line-height:1.15;cursor:pointer;padding:6px 12px;border:1px solid var(--line,#DDE5F5);border-radius:10px;background:#fff;text-align:left}
+  .who b{font:800 12.5px/1.2 Inter,sans-serif;color:#0D2D6E}
+  .who span{font:500 11px/1.3 Inter,sans-serif;color:#7c8aa8}
+  .side a{cursor:pointer}
+  #viewAgent .pad{padding:18px 4px 40px}
+  #viewPipeline{padding:4px 0 40px}
+  .vpipe .wrap{display:block;min-height:0}
+  .vpipe .pad{padding:6px 0 40px}
+</style>
+</head>
+<body>
+<div id="chat" style="display:none"><div id="chatBody"></div><form id="chatForm"><input id="chatInput"></form><button id="chatClose"></button></div>
+<button id="chatFab" style="display:none"></button>
+
+<div class="gate" id="gate">
+  <div class="gate__box">
+    <img src="assets/img/logo.png" alt="The Verified Guys">
+    <h1>The Verified Guys</h1>
+    <p>Sign in with your own access code. Justin and Micah see the same pipeline, the same reports and the same agent.</p>
+    <form id="gateForm">
+      <input class="gate__in" id="gateCode" type="password" placeholder="ACCESS CODE" autocomplete="off" aria-label="Access code">
+      <button class="gate__btn" type="submit">Open dashboard</button>
+      <div class="gate__err" id="gateErr"></div>
+    </form>
+    <div class="gate__hint">Justin <b>justin2026</b> &nbsp;·&nbsp; Micah <b>micah2026</b></div>
+  </div>
+</div>
+
+
+<div class="layout">
+  <aside class="side">
+    <div class="side__brand"><img src="assets/img/logo.png" alt=""> Verified Guys</div>
+    <div class="side__lbl">Workspace</div>
+    <a href="#" id="navPipe" onclick="showView('pipeline');return false">⌘ Pipeline</a>
+    <a href="#" id="navAgent" onclick="showView('agent');return false">✦ Agent</a>
+    <div class="side__lbl">Daily</div>
+    <a class="on" href="#overview">▦ Morning view</a>
+    <a onclick="showView(\'reports\')" href="#followup">◷ Needs follow-up</a>
+    <a onclick="showView(\'reports\')" href="#divisions">◨ Divisions</a>
+    <div class="side__lbl">Marketing</div>
+    <a onclick="showView(\'reports\')" href="#channels">◔ Channels</a>
+    <a onclick="showView(\'reports\')" href="#zips">⌖ ZIP performance</a>
+    <div class="side__lbl">Sales</div>
+    <a onclick="showView(\'reports\')" href="#closers">☗ Closers</a>
+    <a onclick="showView(\'reports\')" href="#leads">☰ Leads</a>
+    <a onclick="showView(\'reports\')" href="#projects">▤ Projects</a>
+    <div class="side__lbl">Reputation</div>
+    <a onclick="showView(\'reports\')" href="#reviews">★ Reviews</a>
+    <div class="side__foot">
+      <div class="side__live"><span class="live"></span> Demo data · 30 days</div>
+      <div style="margin-top:8px;font-size:11px;color:#8798b5">LNL Solutions build</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div>
+        <div class="top__k" id="viewKick">Morning view · last 30 days</div>
+        <h1 id="viewTitle">Where your attention goes today</h1>
+      </div>
+      <div class="top__right">
+        <div class="who" id="who" onclick="openSetup()" title="Your email and templates"><b id="whoName">Owner</b><span id="whoEmail"></span></div>
+        <div class="top__live"><span class="live"></span> Live</div>
+        <button class="btn sm" id="resetBtn" type="button">Reset demo</button>
+      </div>
+    </div>
+
+    <div id="viewReports">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid2" style="margin-top:14px">
+      <section class="panel" id="followup">
+        <div class="panel__h"><h2>Needs follow-up today</h2><span class="panel__s">Oldest waiting first</span></div>
+        <div class="panel__b" id="followupList"></div>
+      </section>
+      <section class="panel" id="divisions">
+        <div class="panel__h"><h2>Revenue by division</h2><span class="panel__s">This month</span></div>
+        <div class="panel__b">
+          <div class="split" id="split"></div>
+          <div class="legend"><i style="background:#3A84F6"></i> Roofing <i style="background:#F5B73B;margin-left:10px"></i> Electrical / EV <i style="background:#12B76A;margin-left:10px"></i> Solar</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" id="channels" style="margin-top:14px">
+      <div class="panel__h"><h2>Ad spend and cost per estimate</h2><span class="panel__s">LSA · Google · Meta</span></div>
+      <div class="panel__b" style="padding:12px 10px 6px">
+        <div class="tablewrap">
+          <table id="chanTable">
+            <thead><tr>
+              <th>Campaign</th><th>Spend</th><th>Leads</th><th>Estimates</th>
+              <th>Shows</th><th>Closed</th><th>Cost / est.</th><th>Revenue</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid2" style="margin-top:14px">
+      <section class="panel" id="zips">
+        <div class="panel__h"><h2>ZIP performance</h2><span class="panel__s">Your priority areas</span></div>
+        <div class="panel__b">
+          <div class="zipgrid" id="zipgrid"></div>
+          <div class="legend"><i style="background:#0D2D6E"></i> Lowest volume <i style="background:#3A84F6;margin-left:10px"></i> Hot</div>
+        </div>
+      </section>
+      <section class="panel" id="closers">
+        <div class="panel__h"><h2>Closer accountability</h2><span class="panel__s">Speed and conversion</span></div>
+        <div class="panel__b" style="padding:10px 8px">
+          <div class="closer h"><div>Closer</div><div>Leads</div><div>Avg response</div><div>Close rate</div><div>Revenue</div></div>
+          <div id="closerRows"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid2" style="margin-top:14px">
+      <section class="panel" id="reviews">
+        <div class="panel__h"><h2>New Google reviews</h2><span class="panel__s">Tracked monthly</span></div>
+        <div class="panel__b" id="reviewBox"></div>
+      </section>
+      <section class="panel">
+        <div class="panel__h"><h2>Lead funnel</h2><span class="panel__s">Lead to closed job</span></div>
+        <div class="panel__b" id="funnel"></div>
+      </section>
+    </div>
+
+    <section class="panel" id="projects" style="margin-top:14px">
+      <div class="panel__h"><h2>Projects in production</h2><span class="panel__s">Click any job for its status</span></div>
+      <div class="panel__b">
+        <div class="boardwrap"><div class="board" id="board"></div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="leads" style="margin-top:14px">
+      <div class="panel__h"><h2>Leads</h2><span class="panel__s">Newest first · chat leads appear live</span></div>
+      <div class="panel__b" style="padding:6px 10px 10px"><div id="leadList"></div></div>
+    </section>
+
+    <div style="height:30px"></div>
+  </div><!-- /viewReports -->
+
+    <div class="vpipe" id="viewPipeline" style="display:none">
+<div class="pad">
+      <div class="kpis" id="opsKpis"></div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Pipeline</h2>
+          <div class="sub">Click a lead to open it. Change stage, log a call, set the next follow-up.</div>
+          <div class="kan" id="kan"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card" id="opsChannels">
+            <h2>Channel performance</h2>
+            <div class="sub">Month to date. LSA and Meta are modeled on the plans in this kit.</div>
+            <table id="chan"></table>
+          </div>
+          <div class="card">
+            <h2>Follow-up queue</h2>
+            <div class="sub">Due today or overdue</div>
+            <div id="queue"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="opsZips" style="margin-top:14px">
+        <h2>Ad spend by ZIP code</h2>
+        <div class="sub">Month to date · spend split across LSA and Meta and matched to the ZIP on each lead. Click any column header to sort.</div>
+        <table id="ziptbl"></table>
+      </div>
+    </div>
+    <div class="scrim" id="opsScrim" onclick="closeDrawer()"></div>
+<div class="drawer" id="opsDrawer">
+  <div class="dh">
+    <div>
+      <h3 id="d-name">Lead</h3>
+      <div class="m" id="d-meta"></div>
+    </div>
+    <button class="x" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="db">
+    <div class="dsec"><div class="lb">Stage</div><div class="chips" id="d-stages"></div></div>
+    <div class="dsec"><div class="lb">Next follow-up</div><input type="date" id="d-date" onchange="saveDate()"></div>
+    <div class="dsec"><div class="lb">Add note</div><textarea id="d-note" placeholder="Called, left voicemail about the inspection window…"></textarea>
+      <div style="display:flex;gap:7px;margin-top:8px">
+        <button class="btn primary" onclick="addNote('Note')">Save note</button>
+        <button class="btn ghost" onclick="addNote('Call')">Log call</button>
+        <button class="btn ghost" onclick="addNote('Text')">Log text</button>
+      </div>
+    </div>
+    <div class="dsec"><div class="lb">Activity</div><div id="d-log"></div></div>
+  </div>
+  <div class="df"><button class="btn gold" style="flex:1" onclick="advance()">Move to next stage</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+
+    </div>
+
+    <div class="vpipe" id="viewAgent" style="display:none">
+      <div class="pad" id="agentShell" style="padding:20px 22px 60px"></div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+
+
+</body>
+</html>
+
+<div id="setupWrap" style="display:none;position:fixed;inset:0;background:rgba(9,20,45,.55);z-index:9998;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:16px;padding:22px;width:min(420px,92vw);box-shadow:0 30px 70px rgba(9,20,45,.35)">
+    <h2 style="margin:0 0 4px;font-size:17px">My setup</h2>
+    <div style="font-size:12.5px;color:#5A6478;margin-bottom:14px">Your name goes on everything you send. Justin and Micah share the same data and the same permissions, only the signature and template name are yours.</div>
+    <label style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7c8aa8">Your email</label>
+    <input id="setEmail" style="width:100%;padding:10px 12px;border:1px solid #DDE5F5;border-radius:9px;margin:5px 0 12px;font-size:14px">
+    <label style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7c8aa8">Template name</label>
+    <input id="setTpl" style="width:100%;padding:10px 12px;border:1px solid #DDE5F5;border-radius:9px;margin:5px 0 14px;font-size:14px">
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveSetup()">Save</button><button class="btn ghost" style="flex:1" onclick="document.getElementById('setupWrap').style.display='none'">Close</button></div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/crm.js"></script>
+<script>
+/* one dashboard, two owner logins, one shared dataset */
+(function(){
+  var ACCOUNTS={
+    justin2026:{name:'Justin',email:'justin@theverifiedguys.com',tpl:'Justin · standard quote'},
+    micah2026:{name:'Micah',email:'micah@theverifiedguys.com',tpl:'Micah · standard quote'}
+  };
+  var gate=document.getElementById('gate');
+  function profile(){ try{return JSON.parse(localStorage.getItem('vg_user')||'null')}catch(e){return null} }
+  function applyUser(u){
+    window.VG_USER=u;
+    var n=document.getElementById('whoName'), e=document.getElementById('whoEmail');
+    if(n)n.textContent=u.name; if(e)e.textContent=u.email;
+  }
+  function unlock(u){
+    applyUser(u);
+    if(gate)gate.style.display='none';
+    document.body.style.overflow='';
+  }
+  window.openSetup=function(){
+    var u=profile()||{name:'Owner',email:'',tpl:''};
+    document.getElementById('setEmail').value=u.email||'';
+    document.getElementById('setTpl').value=u.tpl||'';
+    document.getElementById('setupWrap').style.display='flex';
+  };
+  window.saveSetup=function(){
+    var u=profile()||{name:'Owner'};
+    u.email=document.getElementById('setEmail').value.trim();
+    u.tpl=document.getElementById('setTpl').value.trim();
+    try{localStorage.setItem('vg_user',JSON.stringify(u))}catch(e){}
+    applyUser(u);
+    document.getElementById('setupWrap').style.display='none';
+  };
+  var form=document.getElementById('gateForm');
+  if(form)form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var v=(document.getElementById('gateCode').value||'').trim().toLowerCase();
+    var acct=ACCOUNTS[v];
+    if(acct){
+      var u={name:acct.name,email:acct.email,tpl:acct.tpl};
+      try{localStorage.setItem('vg_ok','1');localStorage.setItem('vg_user',JSON.stringify(u))}catch(e){}
+      unlock(u);
+    } else {
+      document.getElementById('gateErr').textContent='That code is not right.';
+    }
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&gate&&gate.style.display!=='none'){var b=document.querySelector('#gateForm button');if(b)b.click();}});
+  var saved=profile();
+  try{ if(localStorage.getItem('vg_ok')==='1'&&saved) unlock(saved); }catch(e){}
+  if(!saved) applyUser({name:'Owner',email:'',tpl:''});
+
+  window.showView=function(which){
+    var r=document.getElementById('viewReports'), p=document.getElementById('viewPipeline'), a=document.getElementById('viewAgent');
+    if(!r||!p||!a)return;
+    r.style.display=which==='reports'?'':'none';
+    p.style.display=which==='pipeline'?'':'none';
+    a.style.display=which==='agent'?'':'none';
+    document.getElementById('viewTitle').textContent=which==='pipeline'?'Pipeline':(which==='agent'?'Agent':'Where your attention goes today');
+    document.getElementById('viewKick').textContent=which==='pipeline'?'Operations · every lead':(which==='agent'?'Operations · inside agent':'Morning view · last 30 days');
+    document.querySelectorAll('.side a').forEach(function(x){x.classList.remove('on')});
+    var nv=document.getElementById(which==='pipeline'?'navPipe':(which==='agent'?'navAgent':null)); if(nv)nv.classList.add('on');
+    if(which==='agent'&&window.renderAgentView)try{renderAgentView()}catch(e){}
+    if(which==='pipeline'&&typeof render==='function')try{render()}catch(e){}
+    window.scrollTo(0,0);
+  };
+  window.vgView=function(which){ showView(which==='agent'?'agent':'pipeline'); };
+})();
+</script>
+<script src="assets/js/ops.js"></script>
+<script src="assets/vg-agent.js"></script>
+</body>
+</html>
