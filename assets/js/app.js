@@ -179,8 +179,9 @@
       write(LS.leads, []); write(LS.jobs, []); write(LS.msgs, []);
       localStorage.setItem(LS.ops, '[]');
       localStorage.removeItem(LS.seeded);
-      try { post({ action: 'clear', key: CLEAR_KEY }); } catch (e) {}
       window.dispatchEvent(new CustomEvent('vg:cleared'));
+      /* wipe the shared store too, and hand back the promise so the caller can wait */
+      try { return post({ action: 'clear', key: CLEAR_KEY }).catch(function () {}); } catch (e) { return null; }
     },
     /* leads captured on any other device, merged into this browser */
     pull() {

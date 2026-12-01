@@ -229,8 +229,8 @@
   </div>
 </div>
 
-<script src="assets/js/app.js?v=8"></script>
-<script src="assets/js/crm.js?v=8"></script>
+<script src="assets/js/app.js?v=9"></script>
+<script src="assets/js/crm.js?v=9"></script>
 <script>
 /* one dashboard, one dataset. The door is login.html; this page only renders once someone is through it. */
 (function(){
@@ -307,7 +307,7 @@
   };
 })();
 </script>
-<script src="assets/js/ops.js?v=8"></script>
+<script src="assets/js/ops.js?v=9"></script>
 <script src="assets/vg-agent.js?v=5"></script>
 
 <script>
@@ -364,8 +364,10 @@
   var cb=document.getElementById('clearBtn');
   if(cb) cb.addEventListener('click', function(){
     if(!confirm('Clear every simulated lead, job and pipeline card? Only leads that come in from the website will show.')) return;
-    try { VGstore.clearDemo(); } catch(e) {}
-    setTimeout(function(){ location.reload(); }, 200);
+    var done = false;
+    var go = function(){ if (done) return; done = true; setTimeout(function(){ location.reload(); }, 150); };
+    try { Promise.resolve(VGstore.clearDemo()).then(go).catch(go); } catch(e) { go(); }
+    setTimeout(go, 3000);
   });
 })();
 </script>
