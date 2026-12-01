@@ -150,6 +150,73 @@
     localStorage.setItem(LS.ops, JSON.stringify(ops));
   }
 
+  const store = {
+    leads: () => read(LS.leads, []),
+    jobs: () => read(LS.jobs, []),
+    addLead(l) {
+      const leads = this.leads();
+      const lead = Object.assign({
+        id: uid('L'), createdAt: new Date().toISOString(), status: 'New',
+        source: 'Website', channel: 'Website — AI Chat', value: 0
+      }, l);
+      lead.score = scoreOf(lead);
+      leads.unshift(lead);
+      write(LS.leads, leads);
+      if (lead.live) captureIntake(lead);
+      var saved = read(LS.leads, []).find(function (x) { return x.id === lead.id; }) || lead;
+      window.dispatchEvent(new CustomEvent('vg:lead', { detail: saved }));
+      return saved;
+    },
+    reset() {
+      localStorage.removeItem(LS.cleared);
+      localStorage.removeItem(LS.leads); localStorage.removeItem(LS.jobs); localStorage.removeItem(LS.seeded);
+      localStorage.removeItem(LS.msgs); localStorage.removeItem(LS.ops);
+      seed();
+    },
+    /* wipe every simulated record and leave a clean slate for a live walkthrough */
+    clearDemo() {
+      localStorage.setItem(LS.cleared, '1');
+      write(LS.leads, []); write(LS.jobs, []); write(LS.msgs, []);
+      localStorage.setItem(LS.ops, '[]');
+      localStorage.removeItem(LS.seeded);
+      try { post({ action: 'clear', key: CLEAR_KEY }); } catch (e) {}
+      window.dispatchEvent(new CustomEvent('vg:cleared'));
+    },
+    /* leads captured on any other device, merged into this browser */
+    pull() {
+      return post({ action: 'list' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.ok || !Array.isArray(res.leads)) return 0;
+          var leads = read(LS.leads, []); if (!Array.isArray(leads)) leads = [];
+          var have = {}; leads.forEach(function (l) { have[l.id] = true; });
+          var ops = readOps();
+          var haveOps = {}; ops.forEach(function (o) { if (o.leadId) haveOps[o.leadId] = true; });
+          var msgs = read(LS.msgs, []); if (!Array.isArray(msgs)) msgs = [];
+          var haveMsg = {}; msgs.forEach(function (m) { if (m.leadId) haveMsg[m.leadId] = true; });
+          var added = 0;
+          res.leads.slice().reverse().forEach(function (l) {
+            if (!l || !l.id || have[l.id]) return;
+            l.live = true;
+            l.score = l.score || scoreOf(l);
+            leads.unshift(l); have[l.id] = true; added++;
+            if (!haveOps[l.id]) { ops.unshift(opsCardFor(l)); haveOps[l.id] = true; }
+            if (!haveMsg[l.id]) { msgs.unshift(msgFor(l)); haveMsg[l.id] = true; }
+          });
+          if (added) {
+            write(LS.leads, leads);
+            localStorage.setItem(LS.ops, JSON.stringify(ops));
+            write(LS.msgs, msgs);
+          }
+          return added;
+        })
+        .catch(function () { return 0; });
+    },
+    live: () => read(LS.leads, []).filter(l => l.live),
+    messages: () => read(LS.msgs, []),
+    attrib: attrib
+  };
+
   window.VGstore = store;   /* the dashboard's clear/restore controls call into this */
 
   /* ── tiny helpers ────────────────────────────────────────── */
