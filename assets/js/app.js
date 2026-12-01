@@ -73,9 +73,15 @@
 
 
   /* ── live intake ───────────────────────────────────────────
-     One website form submit creates three things in the dashboard:
-     the lead record, a follow-up task in the queue, and the auto-text
-     that went back to the customer. Same origin, so the dashboard reads it. */
+     A website submit creates three things in the dashboard: the lead record,
+     the follow-up task in the queue, and the auto-text that went to the customer.
+     It is also posted to the shared store so the dashboard sees it on any device. */
+  const API = 'https://superagent-c4c9cb88.base44.app/functions/vgLeads';
+  const CLEAR_KEY = 'vg-clear-2026';
+  const post = (payload) => fetch(API, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+
   function attrib() {
     var p = new URLSearchParams(location.search);
     var src = (p.get('src') || p.get('utm_source') || '').toLowerCase();
@@ -97,69 +103,52 @@
       ' request for ' + (lead.zip || 'your area') + '. A specialist will call you in the next few minutes. Reply STOP to opt out.';
   }
 
-  function captureIntake(lead) {
-    var now = new Date(), stamp = now.toISOString(), day = stamp.slice(0, 10);
-    var text = autoTextFor(lead);
-    var clock = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-
-    var msgs = read(LS.msgs, []);
-    if (!Array.isArray(msgs)) msgs = [];
-    msgs.unshift({ id: uid('M'), leadId: lead.id, to: lead.phone, from: 'The Verified Guys', body: text, at: stamp, status: 'Delivered', kind: 'Auto-text' });
-    write(LS.msgs, msgs);
-
-    var ops = [];
-    try { ops = JSON.parse(localStorage.getItem(LS.ops) || '[]'); } catch (e) { ops = []; }
-    if (!Array.isArray(ops)) ops = [];
-    ops.unshift({
-      id: Date.now(), name: lead.name, area: lead.zip || '—', zip: lead.zip || '—',
+  function opsCardFor(lead) {
+    var day = (lead.createdAt || new Date().toISOString()).slice(0, 10);
+    var clock = '';
+    try { clock = new Date(lead.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) {}
+    return {
+      id: Date.parse(lead.createdAt) || Date.now(),
+      leadId: lead.id,
+      name: lead.name, area: lead.zip || '—', zip: lead.zip || '—',
       ch: lead.medium || 'Website', svc: lead.need || 'Estimate request', val: 0, stage: 'New', fu: day,
       task: 'Call ' + (lead.name || 'the lead') + ' — new website request (' + (lead.medium || 'Website') + ')',
       notes: [
-        { t: 'Came in from the website' + (lead.medium && lead.medium !== 'Website' ? ' (' + lead.medium + ')' : '') + ' at ' + clock, k: 'System', d: day },
+        { t: 'Came in from the website' + (lead.medium && lead.medium !== 'Website' ? ' (' + lead.medium + ')' : '') + (clock ? ' at ' + clock : ''), k: 'System', d: day },
         { t: 'Auto-text sent to ' + (lead.phone || 'the number on file'), k: 'Text', d: day }
       ]
-    });
-    localStorage.setItem(LS.ops, JSON.stringify(ops));
-
-    var leads = read(LS.leads, []);
-    var i = leads.findIndex(function (x) { return x.id === lead.id; });
-    if (i > -1) { leads[i].autoText = text; leads[i].autoTextAt = stamp; write(LS.leads, leads); }
+    };
   }
 
-  const store = {
-    leads: () => read(LS.leads, []),
-    jobs: () => read(LS.jobs, []),
-    addLead(l) {
-      const leads = this.leads();
-      const lead = Object.assign({
-        id: uid('L'), createdAt: new Date().toISOString(), status: 'New',
-        source: 'Website', channel: 'Website — AI Chat', value: 0
-      }, l);
-      lead.score = scoreOf(lead);
-      leads.unshift(lead);
-      write(LS.leads, leads);
-      if (lead.live) captureIntake(lead);
-      window.dispatchEvent(new CustomEvent('vg:lead', { detail: lead }));
-      return lead;
-    },
-    reset() {
-      localStorage.removeItem(LS.cleared);
-      localStorage.removeItem(LS.leads); localStorage.removeItem(LS.jobs); localStorage.removeItem(LS.seeded);
-      localStorage.removeItem(LS.msgs); localStorage.removeItem(LS.ops);
-      seed();
-    },
-    /* wipe every simulated record and leave a clean slate for a live walkthrough */
-    clearDemo() {
-      localStorage.setItem(LS.cleared, '1');
-      write(LS.leads, []); write(LS.jobs, []); write(LS.msgs, []);
-      localStorage.setItem(LS.ops, '[]');
-      localStorage.removeItem(LS.seeded);
-      window.dispatchEvent(new CustomEvent('vg:cleared'));
-    },
-    live: () => read(LS.leads, []).filter(l => l.live),
-    messages: () => read(LS.msgs, []),
-    attrib: attrib
-  };
+  function msgFor(lead) {
+    return {
+      id: uid('M'), leadId: lead.id, to: lead.phone, from: 'The Verified Guys',
+      body: lead.autoText || autoTextFor(lead), at: lead.autoTextAt || lead.createdAt,
+      status: 'Delivered', kind: 'Auto-text'
+    };
+  }
+
+  function readOps() {
+    var ops = [];
+    try { ops = JSON.parse(localStorage.getItem(LS.ops) || '[]'); } catch (e) { ops = []; }
+    return Array.isArray(ops) ? ops : [];
+  }
+
+  function captureIntake(lead) {
+    var stamp = lead.createdAt || new Date().toISOString();
+    lead.createdAt = stamp;
+    lead.autoText = lead.autoText || autoTextFor(lead);
+    lead.autoTextAt = lead.autoTextAt || stamp;
+
+    var msgs = read(LS.msgs, []);
+    if (!Array.isArray(msgs)) msgs = [];
+    if (!msgs.some(function (m) { return m.leadId === lead.id; })) msgs.unshift(msgFor(lead));
+    write(LS.msgs, msgs);
+
+    var ops = readOps();
+    if (!ops.some(function (o) { return o.leadId === lead.id; })) ops.unshift(opsCardFor(lead));
+    localStorage.setItem(LS.ops, JSON.stringify(ops));
+  }
 
   window.VGstore = store;   /* the dashboard's clear/restore controls call into this */
 
@@ -222,6 +211,7 @@
       timeline: 'ASAP', status: 'New', stage: 'New', live: true,
       source: at.source, medium: at.medium, channel: at.channel, campaign: at.campaign, landing: at.landing
     });
+    try { post({ action: 'create', lead: lead }).catch(function () {}); } catch (err) {}
     qf.innerHTML = '<div class="chat__done" style="margin-top:6px"><b>You\'re in — request #' + lead.id.slice(2, 6).toUpperCase() + '</b>' +
       'A Verified Guys specialist will reach out within 30 minutes to schedule your free, no-pressure estimate.</div>' +
       '<p class="form-note" style="margin-top:14px">Demo: open the <a href="dashboard.html" style="color:#00A87E;font-weight:700">Client Dashboard</a> to watch this land in the queue, the pipeline and the text thread.</p>';

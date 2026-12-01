@@ -353,6 +353,14 @@
   window.addEventListener('storage', function(e){ if(e.key && e.key.indexOf('vg_demo_leads')===0) paint(); });
   paint();
 
+  /* pull anything captured on another device, then repaint once so every view has it */
+  (function(){
+    try {
+      if (sessionStorage.getItem('vg_pulled') === '1') { sessionStorage.removeItem('vg_pulled'); return; }
+      VGstore.pull().then(function(n){ if (n > 0) { sessionStorage.setItem('vg_pulled','1'); location.reload(); } });
+    } catch (e) {}
+  })();
+
   var cb=document.getElementById('clearBtn');
   if(cb) cb.addEventListener('click', function(){
     if(!confirm('Clear every simulated lead, job and pipeline card? Only leads that come in from the website will show.')) return;
