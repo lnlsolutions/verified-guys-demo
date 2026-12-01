@@ -61,6 +61,15 @@
   const STAGE_SHORT = { estimate: 'Estimate', approved: 'Approved', inspection: 'Inspection', contract: 'Contract', solar_detach: 'Solar detach', roof_replace: 'Roof replace', solar_reset: 'Solar reset', walkthrough: 'Walkthrough', complete: 'Complete' };
 
   /* ───────── KPI ───────── */
+  function stampOf(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' +
+             d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) { return '—'; }
+  }
+
   function kpi(label, value, sub, tone) {
     return '<div class="kpi"><div class="kpi__l">' + label + '</div>' +
       '<div class="kpi__v">' + value + '</div>' +
@@ -94,11 +103,12 @@
       return;
     }
     $('#followupList').innerHTML = leads.map(l => {
-      const wait = l.status === 'Needs follow-up' ? '6h' : '<1h';
+      const wait = l.live ? 'just now' : l.status === 'Needs follow-up' ? '6h' : '<1h';
       return '<div class="frow" data-lead="' + l.id + '">' +
         '<div class="av">' + (l.name || '?').slice(0, 1).toUpperCase() + '</div>' +
         '<div class="frow__n"><b>' + (l.name || 'Unknown') + '</b>' +
-        '<span>' + (l.need || 'General') + (l.zip ? ' · ' + l.zip : '') + '</span></div>' +
+        '<span>' + (l.need || 'General') + (l.zip ? ' · ' + l.zip : '') +
+        (l.live ? ' · from ' + (l.medium || 'Website') : '') + '</span></div>' +
         '<div class="frow__t"><span class="pill ' + (wait === '6h' ? 'pill--warn' : 'pill--ok') + '">' + wait + '</span></div></div>';
     }).join('');
     document.querySelectorAll('[data-lead]').forEach(n => n.addEventListener('click', () => openLead(n.dataset.lead)));
@@ -204,7 +214,8 @@
       const tone = sc >= 80 ? 'pill--ok' : sc >= 60 ? 'pill--warn' : 'pill--bad';
       return '<div class="leadrow" data-lead="' + l.id + '">' +
         '<div class="leadrow__n"><span class="av">' + initials + '</span><span>' + (l.name || 'Unknown') +
-        '<em>' + (l.channel || 'Website') + '</em></span></div>' +
+        (l.live ? '<span class="pill pill--ok" style="margin-left:6px;font-size:9px">NEW</span>' : '') +
+        '<em>' + (l.channel || 'Website') + (l.live ? ' · just now' : '') + '</em></span></div>' +
         '<div>' + (l.need || '—') + '</div>' +
         '<div>' + (l.zip || '—') + '</div>' +
         '<div><span class="pill ' + tone + '">' + sc + '</span></div>' +
@@ -231,9 +242,15 @@
       row('Timeline', l.timeline || '—') + row('Channel', l.channel || '—') +
       row('Score', (l.score || 0) + ' / 97') + row('Status', l.status || 'New') +
       (l.slot ? row('Estimate', l.slot) : '') +
+      (l.autoText ? '<div style="margin-top:12px;padding:10px 12px;border-left:3px solid #00A87E;background:#f6faf8;border-radius:8px">' +
+        '<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#5b6b64;font-weight:700">Auto-text sent ' + stampOf(l.autoTextAt) + '</div>' +
+        '<div style="font-size:13px;line-height:1.5;color:#1c2b25;margin-top:5px">' + l.autoText + '</div>' +
+        '<div style="font-size:11.5px;color:#00A87E;font-weight:700;margin-top:7px">Delivered · follow-up task in the queue</div></div>' : '') +
       '</div>';
     drawer.classList.add('on'); scrim.classList.add('on');
   }
+
+  window.VGopenLead = openLead;
 
   function openJob(id) {
     const j = store.jobs().find(x => x.id === id);
@@ -266,6 +283,7 @@
   renderAll();
 
   window.addEventListener('vg:lead', renderAll);
+  window.addEventListener('vg:cleared', renderAll);
   window.addEventListener('storage', e => { if (e.key && e.key.indexOf('vg_demo_leads') === 0) renderAll(); });
   const reset = $('#resetBtn');
   if (reset) reset.addEventListener('click', () => { store.reset(); renderAll(); });

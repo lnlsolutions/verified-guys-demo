@@ -64,11 +64,13 @@
         <div class="who" id="who" onclick="openSetup()" title="Your email and templates"><b id="whoName">Owner</b><span id="whoEmail"></span></div>
         <button class="btn" style="background:#fff;border:1px solid var(--line);color:#5A6A85;padding:9px 13px" onclick="signOut()">Sign out</button>
         <div class="top__live"><span class="live"></span> Live</div>
-        <button class="btn sm" id="resetBtn" type="button">Reset demo</button>
+        <button class="btn sm" id="clearBtn" type="button" title="Wipe every simulated record so only live website leads show">Clear demo data</button>
+        <button class="btn sm" id="resetBtn" type="button">Restore sample data</button>
       </div>
     </div>
 
     <div id="viewReports">
+    <div id="liveIntake"></div>
     <div class="kpis" id="kpis"></div>
 
     <div class="grid2" style="margin-top:14px">
@@ -307,6 +309,58 @@
 </script>
 <script src="assets/js/ops.js?v=5"></script>
 <script src="assets/vg-agent.js?v=5"></script>
+
+<script>
+/* Live intake: whatever comes in from the website shows here first, with its source chain,
+   the auto-text that went back to the customer and the task it created. */
+(function(){
+  function t(iso){ try { var d=new Date(iso); return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); } catch(e){ return ''; } }
+  function paint(){
+    var host=document.getElementById('liveIntake'); if(!host) return;
+    var leads=[]; try{ leads=JSON.parse(localStorage.getItem('vg_demo_leads_v1')||'[]'); }catch(e){}
+    var live=leads.filter(function(l){ return l.live; });
+    if(!live.length){
+      host.innerHTML = leads.length ? '' :
+        '<div class="panel" style="margin-bottom:14px"><div class="panel__b" style="padding:14px 16px;font-size:13px;color:#5b6b64">' +
+        '<b style="color:#1c2b25">Clean slate.</b> No simulated leads are loaded. Submit a request from the website and it lands here as a record, a queue task and an auto-text.</div></div>';
+      return;
+    }
+    var l=live[0];
+    host.innerHTML =
+      '<div class="panel" style="margin-bottom:14px;border:1px solid #00A87E">' +
+        '<div class="panel__h" style="display:flex;justify-content:space-between;align-items:center">' +
+          '<span style="color:#00A87E">New lead from the website</span><span class="pill pill--ok">Just now</span></div>' +
+        '<div class="panel__b" style="padding:14px 16px">' +
+          '<div style="font-size:17px;font-weight:800;color:#1c2b25">' + (l.name||'Lead') +
+            ' <span style="font-weight:500;font-size:13px;color:#5b6b64">' + (l.phone||'') + (l.email ? ' · ' + l.email : '') + '</span></div>' +
+          '<div style="font-size:13px;color:#1c2b25;margin-top:4px">' + (l.need||'Estimate request') + ' · ZIP ' + (l.zip||'—') + '</div>' +
+          '<div style="font-size:12px;color:#5b6b64;margin-top:8px">Came from <b>' + (l.source||'Website') + ' → ' + (l.medium||'Website') + ' → ' + (l.campaign||'—') + '</b> · landed ' + t(l.createdAt) + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+            '<button class="btn sm" onclick="VGopenLead(\'' + l.id + '\')">Open the lead</button>' +
+            '<button class="btn sm" onclick="showView(\'pipeline\')">See it in the pipeline</button>' +
+          '</div>' +
+          '<div style="margin-top:12px;padding:10px 12px;border-left:3px solid #00A87E;background:#f6faf8;border-radius:8px">' +
+            '<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#5b6b64;font-weight:700">Auto-text sent ' + t(l.autoTextAt) + '</div>' +
+            '<div style="font-size:13px;line-height:1.5;color:#1c2b25;margin-top:5px">' + (l.autoText||'') + '</div>' +
+            '<div style="font-size:11.5px;color:#00A87E;font-weight:700;margin-top:7px">Task created: call ' + (l.name||'the lead') + ' — sitting in the follow-up queue</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  window.VGpaintIntake = paint;
+  window.addEventListener('vg:lead', paint);
+  window.addEventListener('vg:cleared', paint);
+  window.addEventListener('storage', function(e){ if(e.key && e.key.indexOf('vg_demo_leads')===0) paint(); });
+  paint();
+
+  var cb=document.getElementById('clearBtn');
+  if(cb) cb.addEventListener('click', function(){
+    if(!confirm('Clear every simulated lead, job and pipeline card? Only leads that come in from the website will show.')) return;
+    try { VGstore.clearDemo(); } catch(e) {}
+    setTimeout(function(){ location.reload(); }, 200);
+  });
+})();
+</script>
 <script>
 /* the assistant shows itself in the corner a moment after the dashboard opens */
 setTimeout(function(){ try{ if(window.VGAopen) VGAopen(); }catch(e){} }, 2200);

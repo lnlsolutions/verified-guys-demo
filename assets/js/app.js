@@ -6,7 +6,10 @@
   const LS = {
     leads: 'vg_demo_leads_v1',
     jobs: 'vg_demo_jobs_v1',
-    seeded: 'vg_demo_seeded_v1'
+    seeded: 'vg_demo_seeded_v1',
+    cleared: 'vg_demo_cleared_v1',
+    msgs: 'vg_demo_msgs_v1',
+    ops: 'vg_crm_v2'
   };
 
   const read = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? fb : v; } catch (e) { return fb; } };
@@ -17,6 +20,7 @@
 
   /* ── seed once ───────────────────────────────────────────── */
   function seed() {
+    if (localStorage.getItem(LS.cleared) === '1') return;   /* demo data was cleared on purpose */
     const existingLeads = read(LS.leads, []);
     const existingJobs = read(LS.jobs, []);
     const leads = [
@@ -67,6 +71,61 @@
 
   seed();
 
+
+  /* ── live intake ───────────────────────────────────────────
+     One website form submit creates three things in the dashboard:
+     the lead record, a follow-up task in the queue, and the auto-text
+     that went back to the customer. Same origin, so the dashboard reads it. */
+  function attrib() {
+    var p = new URLSearchParams(location.search);
+    var src = (p.get('src') || p.get('utm_source') || '').toLowerCase();
+    var camp = p.get('campaign') || p.get('utm_campaign') || '';
+    var map = { lsa: 'LSA', google: 'Google Ads', gads: 'Google Ads', meta: 'Meta', facebook: 'Meta', instagram: 'Meta', referral: 'Referral' };
+    var ch = map[src] || 'Website';
+    return {
+      source: 'Website',
+      medium: ch,
+      channel: ch === 'Website' ? 'Website — Estimate Form' : 'Website — ' + ch,
+      campaign: camp || (ch === 'LSA' ? 'Roof + Solar — Local Services' : ch === 'Website' ? 'Organic / direct' : ch + ' — Roof + Solar'),
+      landing: (location.pathname.split('/').pop() || 'index.html')
+    };
+  }
+
+  function autoTextFor(lead) {
+    var first = (lead.name || '').trim().split(' ')[0] || 'there';
+    return 'Hi ' + first + ', this is The Verified Guys. We got your ' + String(lead.need || 'estimate request').toLowerCase() +
+      ' request for ' + (lead.zip || 'your area') + '. A specialist will call you in the next few minutes. Reply STOP to opt out.';
+  }
+
+  function captureIntake(lead) {
+    var now = new Date(), stamp = now.toISOString(), day = stamp.slice(0, 10);
+    var text = autoTextFor(lead);
+    var clock = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    var msgs = read(LS.msgs, []);
+    if (!Array.isArray(msgs)) msgs = [];
+    msgs.unshift({ id: uid('M'), leadId: lead.id, to: lead.phone, from: 'The Verified Guys', body: text, at: stamp, status: 'Delivered', kind: 'Auto-text' });
+    write(LS.msgs, msgs);
+
+    var ops = [];
+    try { ops = JSON.parse(localStorage.getItem(LS.ops) || '[]'); } catch (e) { ops = []; }
+    if (!Array.isArray(ops)) ops = [];
+    ops.unshift({
+      id: Date.now(), name: lead.name, area: lead.zip || '—', zip: lead.zip || '—',
+      ch: lead.medium || 'Website', svc: lead.need || 'Estimate request', val: 0, stage: 'New', fu: day,
+      task: 'Call ' + (lead.name || 'the lead') + ' — new website request (' + (lead.medium || 'Website') + ')',
+      notes: [
+        { t: 'Came in from the website' + (lead.medium && lead.medium !== 'Website' ? ' (' + lead.medium + ')' : '') + ' at ' + clock, k: 'System', d: day },
+        { t: 'Auto-text sent to ' + (lead.phone || 'the number on file'), k: 'Text', d: day }
+      ]
+    });
+    localStorage.setItem(LS.ops, JSON.stringify(ops));
+
+    var leads = read(LS.leads, []);
+    var i = leads.findIndex(function (x) { return x.id === lead.id; });
+    if (i > -1) { leads[i].autoText = text; leads[i].autoTextAt = stamp; write(LS.leads, leads); }
+  }
+
   const store = {
     leads: () => read(LS.leads, []),
     jobs: () => read(LS.jobs, []),
@@ -79,11 +138,30 @@
       lead.score = scoreOf(lead);
       leads.unshift(lead);
       write(LS.leads, leads);
+      if (lead.live) captureIntake(lead);
       window.dispatchEvent(new CustomEvent('vg:lead', { detail: lead }));
       return lead;
     },
-    reset() { localStorage.removeItem(LS.leads); localStorage.removeItem(LS.jobs); localStorage.removeItem(LS.seeded); seed(); }
+    reset() {
+      localStorage.removeItem(LS.cleared);
+      localStorage.removeItem(LS.leads); localStorage.removeItem(LS.jobs); localStorage.removeItem(LS.seeded);
+      localStorage.removeItem(LS.msgs); localStorage.removeItem(LS.ops);
+      seed();
+    },
+    /* wipe every simulated record and leave a clean slate for a live walkthrough */
+    clearDemo() {
+      localStorage.setItem(LS.cleared, '1');
+      write(LS.leads, []); write(LS.jobs, []); write(LS.msgs, []);
+      localStorage.setItem(LS.ops, '[]');
+      localStorage.removeItem(LS.seeded);
+      window.dispatchEvent(new CustomEvent('vg:cleared'));
+    },
+    live: () => read(LS.leads, []).filter(l => l.live),
+    messages: () => read(LS.msgs, []),
+    attrib: attrib
   };
+
+  window.VGstore = store;   /* the dashboard's clear/restore controls call into this */
 
   /* ── tiny helpers ────────────────────────────────────────── */
   const $ = s => document.querySelector(s);
@@ -134,16 +212,19 @@
   if (qf) qf.addEventListener('submit', e => {
     e.preventDefault();
     const name = $('#qName').value.trim(), phone = $('#qPhone').value.trim(), zip = $('#qZip').value.trim();
+    const emailEl = $('#qEmail'), email = emailEl ? emailEl.value.trim() : '';
     if (!name || !phone || !zip) { toast('Add your name, phone, and ZIP so we can reach you.'); return; }
+    const at = attrib();
     const lead = store.addLead({
-      name, phone, zip, need,
+      name, phone, zip, email, need,
       service: /Solar/i.test(need) ? 'Solar' : /Electrical/i.test(need) ? 'Electrical' : 'Roofing',
       hasSolar: /Solar/i.test(need),
-      timeline: 'ASAP', channel: 'Website — Estimate Form'
+      timeline: 'ASAP', status: 'New', stage: 'New', live: true,
+      source: at.source, medium: at.medium, channel: at.channel, campaign: at.campaign, landing: at.landing
     });
     qf.innerHTML = '<div class="chat__done" style="margin-top:6px"><b>You\'re in — request #' + lead.id.slice(2, 6).toUpperCase() + '</b>' +
       'A Verified Guys specialist will reach out within 30 minutes to schedule your free, no-pressure estimate.</div>' +
-      '<p class="form-note" style="margin-top:14px">Demo: open the <a href="crm.html" style="color:#00A87E;font-weight:700">Client Dashboard</a> to see this lead land in real time.</p>';
+      '<p class="form-note" style="margin-top:14px">Demo: open the <a href="dashboard.html" style="color:#00A87E;font-weight:700">Client Dashboard</a> to watch this land in the queue, the pipeline and the text thread.</p>';
     toast('Request received — check the dashboard');
   });
 
