@@ -481,7 +481,13 @@ td.num,.closer .num{text-align:right;font-variant-numeric:tabular-nums}
             ' <span style="font-weight:500;font-size:13px;color:#5b6b64">' + (l.phone||'') + (l.email ? ' · ' + l.email : '') + '</span></div>' +
           '<div style="font-size:13px;color:#1c2b25;margin-top:4px">' + (l.need||'Estimate request') + ' · ZIP ' + (l.zip||'—') + '</div>' +
           '<div style="font-size:13px;color:#1c2b25;margin-top:3px">' + (l.address || [l.street,l.city,l.zip].filter(Boolean).join(', ') || 'Address not provided') + '</div>' +
-          (l.book ? '<div style="font-size:12.5px;color:#1c2b25;margin-top:3px"><b>Booking requested:</b> ' + l.book + '</div>' : '') +
+          (l.email ? '<div style="font-size:12.5px;color:#5b6b64;margin-top:2px">' + l.email + '</div>' : '') +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' +
+            (l.book ? '<span class="pill pill--ok">Call booked: ' + l.book + '</span>' : '') +
+            (l.soon ? '<span class="pill pill--info">' + l.soon + '</span>' : '') +
+            (l.when ? '<span class="pill pill--info">Reach: ' + l.when + '</span>' : '') +
+            (l.reach ? '<span class="pill pill--info">' + l.reach + '</span>' : '') +
+          '</div>' +
           '<div style="font-size:12px;color:#5b6b64;margin-top:8px">Came from <b>' + (l.source||'Website') + ' → ' + (l.medium||'Website') + ' → ' + (l.campaign||'—') + '</b> · landed ' + t(l.createdAt) + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
             '<button class="btn sm" onclick="VGopenLead(\'' + l.id + '\')">Open the lead</button>' +
