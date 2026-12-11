@@ -5,6 +5,7 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const fmt$ = n => '$' + Math.round(n).toLocaleString('en-US');
+  const num = n => Number(n || 0).toLocaleString('en-US');
   const store = window.VG.store;
 
   /* ── campaign data (30 days) ─────────────────────────────── */
@@ -130,12 +131,12 @@
     const tb = $('#chanTable tbody');
     tb.innerHTML = CHANNELS.map(c => {
       return '<tr><td><span class="chan"><i style="background:' + c.color + '"></i>' + c.name + '</span></td>' +
-        '<td>' + fmt$(c.spend) + '</td><td>' + c.leads + '</td><td>' + c.est + '</td>' +
-        '<td>' + c.shows + '</td><td>' + c.closed + '</td>' +
-        '<td>' + fmt$(c.spend / c.est) + '</td><td>' + fmt$(c.revenue) + '</td></tr>';
+        '<td class="num">' + fmt$(c.spend) + '</td><td class="num">' + num(c.leads) + '</td><td class="num">' + num(c.est) + '</td>' +
+        '<td class="num">' + num(c.shows) + '</td><td class="num">' + num(c.closed) + '</td>' +
+        '<td class="num">' + fmt$(c.est ? c.spend / c.est : 0) + '</td><td class="num">' + fmt$(c.revenue) + '</td></tr>';
     }).join('') +
-      '<tr class="tot"><td>Total</td><td>' + fmt$(TOT.spend) + '</td><td>' + TOT.leads + '</td><td>' + TOT.est + '</td>' +
-      '<td>' + TOT.shows + '</td><td>' + TOT.closed + '</td><td>' + fmt$(TOT.spend / TOT.est) + '</td><td>' + fmt$(TOT.revenue) + '</td></tr>';
+      '<tr class="tot"><td>Total</td><td class="num">' + fmt$(TOT.spend) + '</td><td class="num">' + num(TOT.leads) + '</td><td class="num">' + num(TOT.est) + '</td>' +
+      '<td class="num">' + num(TOT.shows) + '</td><td class="num">' + num(TOT.closed) + '</td><td class="num">' + fmt$(TOT.est ? TOT.spend / TOT.est : 0) + '</td><td class="num">' + fmt$(TOT.revenue) + '</td></tr>';
   }
 
   /* ───────── ZIP heat ───────── */
@@ -144,8 +145,10 @@
     $('#zipgrid').innerHTML = ZIPS.map(z => {
       const t = z.leads / max;
       const col = t > 0.75 ? '#1857C5' : t > 0.5 ? '#3A84F6' : t > 0.3 ? '#6BA2F9' : '#0D2D6E';
-      return '<div class="zt" style="background:' + col + '"><em>' + z.div + '</em>' +
-        '<b>' + z.zip + '</b><span>' + z.leads + ' leads · ' + z.est + ' est · ' + z.closed + ' closed</span></div>';
+      return '<button type="button" class="zt" data-zip="' + z.zip + '" style="background:' + col + '" ' +
+        'onclick="VGzip(\'' + z.zip + '\')" title="See the leads in ' + z.zip + '"><em>' + z.div + '</em>' +
+        '<b>' + z.zip + '</b><span>' + z.leads + ' leads · ' + z.est + ' est · ' + z.closed + ' closed</span>' +
+        '<span class="zt__more">Tap for leads</span></button>';
     }).join('');
   }
 
@@ -154,10 +157,12 @@
     $('#closerRows').innerHTML = CLOSERS.map(c => {
       const rate = Math.round(c.rate * 100);
       const tone = c.rate >= 0.16 ? 'pill--ok' : 'pill--warn';
+      const perLead = c.leads ? Math.round(c.revenue / c.leads) : 0;
       return '<div class="closer"><div class="closer__n"><span class="av">' + c.name[0] + '</span>' + c.name + '</div>' +
-        '<div>' + c.leads + '</div><div>' + c.response + '</div>' +
-        '<div><span class="pill ' + tone + '">' + rate + '%</span></div>' +
-        '<div>' + fmt$(c.revenue) + '</div></div>';
+        '<div class="num">' + c.leads + '</div><div class="num">' + c.response + '</div>' +
+        '<div class="num"><span class="pill ' + tone + '">' + rate + '%</span></div>' +
+        '<div class="num">' + fmt$(c.revenue) + '</div>' +
+        '<div class="num" style="color:#5A6B8C">' + fmt$(perLead) + '</div></div>';
     }).join('');
   }
 
@@ -287,4 +292,89 @@
   window.addEventListener('storage', e => { if (e.key && e.key.indexOf('vg_demo_leads') === 0) renderAll(); });
   const reset = $('#resetBtn');
   if (reset) reset.addEventListener('click', () => { store.reset(); renderAll(); });
+})();
+
+/* ───────── ZIP drill-down: tap a blue box, see the actual leads ───────── */
+(function(){
+  var FIRST=['Micah','Dana','Rob','Alma','Trent','Kelsey','Luis','Beth','Omar','Nina','Chris','Rae','Jonas','Marta','Dev','Shelly'];
+  var LAST=['Alvarez','Bennett','Cortez','Dunn','Ellis','Foster','Garcia','Hale','Ibarra','Jensen','Keller','Lopez','Marsh','Novak','Ortiz','Pruitt'];
+  var STREETS=['E Camelback Rd','N Scottsdale Rd','E Shea Blvd','W Bell Rd','N Hayden Rd','E Indian School Rd','S Rural Rd','E Baseline Rd','N 7th St','E Thunderbird Rd'];
+  var JOBS=['Roof + Solar detach/reset','Roof replacement','Roof repair','Solar + battery','Electrical panel','Storm damage'];
+  var STATUS=['New','Contacted','Estimate sent','Won','Follow-up'];
+
+  function seed(zip){ var h=0; for(var i=0;i<zip.length;i++){ h=(h*31+zip.charCodeAt(i))%100000; } return h; }
+  function rng(s){ return function(){ s=(s*9301+49297)%233280; return s/233280; }; }
+  function money(n){ return '$'+Math.round(n).toLocaleString('en-US'); }
+
+  function realLeads(zip){
+    try{
+      var raw=localStorage.getItem('vg_demo_leads_v1')||'[]';
+      var arr=JSON.parse(raw);
+      return (Array.isArray(arr)?arr:[]).filter(function(l){ return String(l.zip||'')===String(zip); });
+    }catch(e){ return []; }
+  }
+
+  function sampleLeads(zip, meta){
+    var r=rng(seed(zip)), out=[], n=Math.max(4, Math.min(8, meta.leads));
+    for(var i=0;i<n;i++){
+      var f=FIRST[Math.floor(r()*FIRST.length)], l=LAST[Math.floor(r()*LAST.length)];
+      var street=(100+Math.floor(r()*8900))+' '+STREETS[Math.floor(r()*STREETS.length)];
+      var job=JOBS[Math.floor(r()*JOBS.length)];
+      var status=i<meta.closed?'Won':STATUS[Math.floor(r()*4)];
+      var days=Math.floor(r()*28)+1;
+      var value=status==='Won'?(6000+Math.floor(r()*24000)):0;
+      out.push({
+        name:f+' '+l, street:street, zip:zip, city:'Phoenix',
+        job:job, status:status, phone:'(602) 5'+String(10+Math.floor(r()*89))+'‑01'+String(10+Math.floor(r()*89)),
+        source:['Meta','Google Ads','LSA','Website'][Math.floor(r()*4)],
+        days:days, value:value
+      });
+    }
+    return out;
+  }
+
+  function modal(){
+    var m=document.getElementById('zipModal');
+    if(m) return m;
+    m=document.createElement('div');
+    m.id='zipModal'; m.className='zipmodal';
+    m.innerHTML='<div class="zipmodal__card" role="dialog" aria-modal="true">'+
+      '<div class="zipmodal__h"><div><b id="zipTitle">ZIP</b><span id="zipSub"></span></div>'+
+      '<button type="button" class="zipmodal__x" onclick="VGzipClose()" aria-label="Close">&#10005;</button></div>'+
+      '<div class="zipmodal__b" id="zipBody"></div>'+
+      '<div class="zipmodal__f"><span id="zipFoot"></span><button type="button" class="btn sm" onclick="VGzipClose()">Done</button></div>'+
+      '</div>';
+    m.addEventListener('click', function(e){ if(e.target===m) window.VGzipClose(); });
+    document.body.appendChild(m);
+    return m;
+  }
+
+  window.VGzip=function(zip){
+    var meta=(ZIPS||[]).filter(function(z){ return z.zip===zip; })[0] || {zip:zip,div:'',leads:0,est:0,closed:0};
+    var m=modal();
+    var rows=realLeads(zip);
+    var live=rows.length>0;
+    if(!live) rows=sampleLeads(zip, meta);
+    document.getElementById('zipTitle').textContent='Leads in '+zip;
+    document.getElementById('zipSub').textContent=meta.div?(' · '+meta.div):'';
+    document.getElementById('zipBody').innerHTML=rows.map(function(l){
+      var tone=/won/i.test(l.status)?'pill--ok':/new/i.test(l.status)?'pill--info':'pill--warn';
+      return '<div class="zrow">'+
+        '<div class="zrow__n"><b>'+l.name+'</b><span>'+l.street+', '+l.zip+'</span></div>'+
+        '<div class="zrow__m"><span class="pill '+tone+'">'+l.status+'</span>'+
+        '<span class="zrow__j">'+(l.job||l.need||'')+'</span></div>'+
+        '<div class="zrow__d"><span>'+(l.phone||'')+'</span><span>'+l.source+' · '+(l.days||1)+'d ago</span></div>'+
+        (l.value?'<div class="zrow__v">'+money(l.value)+'</div>':'<div class="zrow__v muted">—</div>')+
+        '</div>';
+    }).join('');
+    document.getElementById('zipFoot').textContent=meta.leads+' leads · '+meta.est+' estimates · '+meta.closed+' closed'+(live?'':' · sample rows');
+    m.classList.add('on');
+    document.body.style.overflow='hidden';
+  };
+  window.VGzipClose=function(){
+    var m=document.getElementById('zipModal');
+    if(m){ m.classList.remove('on'); }
+    document.body.style.overflow='';
+  };
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') window.VGzipClose(); });
 })();

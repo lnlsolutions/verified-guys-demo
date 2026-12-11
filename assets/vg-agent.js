@@ -314,3 +314,21 @@ document.addEventListener('DOMContentLoaded',function(){ setTimeout(build,800) }
 setTimeout(function(){ try{build()}catch(e){} },1200);
 if(page()==='index'){ setTimeout(function(){ if(!VGA.open) tipShow('Ask me anything, or tell me what to do.'); },4200) }
 })();
+
+/* Main dashboard greeting: opens once on load, then docks to the corner button
+   unless the owner opens it again. Never re-opens on its own. */
+(function(){
+  if(typeof window==='undefined') return;
+  if(!/dashboard\.html/i.test(location.pathname)) return;
+  if(sessionStorage.getItem('vga_greeted')==='1') return;
+  function go(){
+    try{
+      if(typeof open==='function'){ open(); }
+      else if(window.VGAopen){ window.VGAopen(); }
+      sessionStorage.setItem('vga_greeted','1');
+      setTimeout(function(){ try{ if(typeof close==='function') close(); }catch(e){} }, 9000);
+    }catch(e){}
+  }
+  if(document.readyState==='complete') setTimeout(go, 900);
+  else window.addEventListener('load', function(){ setTimeout(go, 900); });
+})();
